@@ -1,0 +1,135 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Socket.IO Test Client</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; }
+    input, button { padding: 8px; margin: 4px; }
+    #log { border:1px solid #ddd; padding:10px; height:300px; overflow:auto; background:#fafafa }
+    .msg { margin-bottom:8px }
+    .meta { font-size:12px; color:#666 }
+  </style>
+</head>
+<body>
+  <h2>Socket.IO Test Client</h2>
+  <div>
+    <label>Server URL: <input id="server" value="http://localhost:3000" size="30"/></label>
+    <label>Username: <input id="username" value="tester"/></label>
+    <label>Room: <input id="room" value="general"/></label>
+    <button id="btnConnect">Connect</button>
+    <button id="btnDisconnect">Disconnect</button>
+  </div>
+
+  <div style="margin-top:12px">
+    <input id="messageInput" placeholder="Type message..." size="50"/>
+    <button id="btnSend">Send</button>
+  </div>
+
+  <h3>Log</h3>
+  <div id="log"></div>
+
+  <script src="https://cdn.socket.io/4.6.1/socket.io.min.js"></script>
+  <script>
+    let socket = null;
+    const logEl = document.getElementById('log');
+    const serverInput = document.getElementById('server');
+    const usernameInput = document.getElementById('username');
+    const roomInput = document.getElementById('room');
+    const btnConnect = document.getElementById('btnConnect');
+    const btnDisconnect = document.getElementById('btnDisconnect');
+    const btnSend = document.getElementById('btnSend');
+    const messageInput = document.getElementById('messageInput');
+
+    function addLog(msg, meta) {
+      const d = document.createElement('div');
+      d.className = 'msg';
+      d.innerHTML = '<div>' + msg + '</div>' + (meta ? ('<div class="meta">' + meta + '</div>') : '');
+      logEl.appendChild(d);
+      logEl.scrollTop = logEl.scrollHeight;
+      console.log(msg, meta || '');
+    }
+
+    function cleanSocket() {
+      if (!socket) return;
+      socket.off();
+      try { socket.disconnect(); } catch(e){}
+      socket = null;
+    }
+
+    btnConnect.onclick = () => {
+      const url = serverInput.value.trim();
+      const username = usernameInput.value.trim();
+      const room = roomInput.value.trim();
+      if (!url) { addLog('Please enter server URL'); return; }
+      cleanSocket();
+
+      addLog('Connecting to ' + url + ' ...');
+      // Use polling to be more compatible behind proxies
+      socket = io(url, { transports: ['polling'], forceNew: true, reconnection: true });
+
+      socket.on('connect', () => {
+        addLog('connect: ' + socket.id);
+        if (room) {
+          socket.emit('join', { username: username || 'web', room });
+          addLog('emit join {username:' + username + ', room:' + room + '}');
+        }
+      });
+
+      socket.on('connect_error', (err) => {
+        addLog('connect_error: ' + (err && err.message ? err.message : JSON.stringify(err)));
+      });
+
+      socket.on('disconnect', (reason) => {
+        addLog('disconnect: ' + reason);
+      });
+
+      socket.on('room_history', (data) => {
+        addLog('room_history: ' + JSON.stringify(data));
+      });
+
+      socket.on('new_message', (msg) => {
+        addLog('new_message: ' + JSON.stringify(msg));
+      });
+
+      socket.on('user_list', (payload) => {
+        addLog('user_list: ' + JSON.stringify(payload));
+      });
+
+      socket.on('user_joined', (payload) => {
+        addLog('user_joined: ' + JSON.stringify(payload));
+      });
+
+      socket.on('user_left', (payload) => {
+        addLog('user_left: ' + JSON.stringify(payload));
+      });
+
+      socket.on('error', (err) => {
+        addLog('socket error: ' + JSON.stringify(err));
+      });
+    };
+
+    btnDisconnect.onclick = () => {
+      if (!socket) return addLog('Not connected');
+      socket.emit('leave');
+      socket.disconnect();
+      addLog('Manual disconnect');
+      socket = null;
+    };
+
+    btnSend.onclick = () => {
+      const txt = messageInput.value.trim();
+      if (!socket || !socket.connected) { addLog('Not connected'); return; }
+      const room = roomInput.value.trim();
+      socket.emit('send_message', { text: txt, room });
+      addLog('emit send_message: ' + txt);
+      messageInput.value = '';
+    };
+
+    // Allow Enter to send message
+    messageInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') btnSend.click();
+    });
+  </script>
+</body>
+</html>

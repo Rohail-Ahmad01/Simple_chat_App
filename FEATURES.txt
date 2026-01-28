@@ -1,0 +1,32 @@
+FEATURES
+Date: January 7, 2026
+
+Completed Features:
+- App entry and routing: `main.dart` with routes to screens.
+- Screens: Home screen, Chat screen, Settings screen, Username screen.
+- Models: `message.dart`, `user.dart` defined in `lib/models/`.
+- Chat provider: `lib/providers/chat_provider.dart` handles connect/join/leave and `sendMessage()`.
+- Socket-based realtime messaging: `lib/services/socket_service.dart` with `emitJoin` and `emitSendMessage`.
+- Firebase Firestore integration: `lib/services/firebase_Services.dart` (Firestore instance, `setUser`, message parsing via `Message.fromFirestore`).
+- Wiring: `main.dart` navigates to `ChatScreen` with `room` and `username` args.
+
+Pending / Suggested Features:
+- User authentication (email/phone/Google sign-in) and secure identity management.
+- Message persistence & synchronization strategy between sockets and Firestore (conflict handling, duplicate suppression).
+- Offline support and local caching for messages.
+- Typing indicators, read receipts, message delivered/seen states.
+- Message editing and deletion.
+- Media attachments (images, audio, files) and upload handling.
+- Push notifications for new messages (FCM) and background handling.
+- Group chats / multiple chat rooms management and moderation tools.
+- UI/UX polish: responsive layouts, message timestamp formatting, theming.
+- Input validation, sanitization, and stronger error handling.
+- Firestore security rules, server-side validation, and rate-limiting.
+- Automated tests (unit/widget/integration) and CI pipeline.
+- Documentation: README updates, setup notes for Firebase and server, environment variables.
+
+Notes:
+- The codebase already contains both socket-based realtime messaging and Firestore helpers; some features may be partially implemented or require integration work.
+- Review `lib/services/firebase_Services.dart` and `lib/services/socket_service.dart` to finalize synchronization strategy.
+
+File location: FEATURES.txt

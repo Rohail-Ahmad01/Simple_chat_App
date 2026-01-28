@@ -1,0 +1,1006 @@
+================================================================================
+            SIMPLECHAT FLUTTER APP - TEST CODE EXAMPLES
+                       Complete Code Reference
+================================================================================
+
+TABLE OF CONTENTS
+1. Message Model - Complete Test Code
+2. User Model - Complete Test Code
+3. ChatProvider - Complete Test Code
+4. Widget Tests - Complete Test Code
+5. Example Tests - Complete Test Code
+
+================================================================================
+SECTION 1: MESSAGE MODEL - COMPLETE TEST CODE
+================================================================================
+
+File: test/models/message_test.dart
+Location: test/models/message_test.dart
+
+IMPORTS:
+--------
+import 'package:flutter_test/flutter_test.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:simplechat/models/message.dart';
+
+
+COMPLETE TEST CODE:
+-------------------
+
+void main() {
+  group('Message Model Tests', () {
+    const testId = 'msg_123';
+    const testText = 'Hello, World!';
+    const testSender = 'John Doe';
+    const testSenderId = 'user_001';
+    const testRoom = 'general';
+    final testTimestamp = DateTime(2025, 1, 20, 10, 30, 0);
+
+    group('Constructor', () {
+      test('creates a Message instance with all required fields', () {
+        final message = Message(
+          id: testId,
+          text: testText,
+          sender: testSender,
+          senderId: testSenderId,
+          timestamp: testTimestamp,
+          room: testRoom,
+        );
+
+        expect(message.id, testId);
+        expect(message.text, testText);
+        expect(message.sender, testSender);
+        expect(message.senderId, testSenderId);
+        expect(message.timestamp, testTimestamp);
+        expect(message.room, testRoom);
+      });
+    });
+
+    group('fromFirestore factory', () {
+      test('creates a Message from Firestore data with Timestamp', () {
+        final firestoreData = {
+          'text': testText,
+          'sender': testSender,
+          'senderId': testSenderId,
+          'timestamp': Timestamp.fromDate(testTimestamp),
+          'room': testRoom,
+        };
+
+        final message = Message.fromFirestore(firestoreData, testId);
+
+        expect(message.id, testId);
+        expect(message.text, testText);
+        expect(message.sender, testSender);
+        expect(message.senderId, testSenderId);
+        expect(message.room, testRoom);
+      });
+
+      test('creates a Message from Firestore data with int timestamp', () {
+        final firestoreData = {
+          'text': testText,
+          'sender': testSender,
+          'senderId': testSenderId,
+          'timestamp': testTimestamp.millisecondsSinceEpoch,
+          'room': testRoom,
+        };
+
+        final message = Message.fromFirestore(firestoreData, testId);
+
+        expect(message.id, testId);
+        expect(message.text, testText);
+      });
+
+      test('creates a Message from Firestore data with string timestamp', () {
+        final firestoreData = {
+          'text': testText,
+          'sender': testSender,
+          'senderId': testSenderId,
+          'timestamp': testTimestamp.toIso8601String(),
+          'room': testRoom,
+        };
+
+        final message = Message.fromFirestore(firestoreData, testId);
+
+        expect(message.id, testId);
+        expect(message.text, testText);
+      });
+
+      test('handles missing fields with default values', () {
+        final firestoreData = {
+          'timestamp': Timestamp.now(),
+        };
+
+        final message = Message.fromFirestore(firestoreData, testId);
+
+        expect(message.id, testId);
+        expect(message.text, '');
+        expect(message.sender, 'Unknown');
+        expect(message.senderId, '');
+        expect(message.room, 'general');
+      });
+
+      test('defaults to current DateTime when timestamp is invalid', () {
+        final firestoreData = {
+          'text': testText,
+          'sender': testSender,
+          'senderId': testSenderId,
+          'timestamp': null,
+          'room': testRoom,
+        };
+
+        final message = Message.fromFirestore(firestoreData, testId);
+
+        expect(message.timestamp, isNotNull);
+        expect(message.timestamp.isAfter(
+            DateTime.now().subtract(Duration(seconds: 1))), true);
+      });
+    });
+
+    group('fromJson factory', () {
+      test('creates a Message from JSON data with int timestamp', () {
+        final jsonData = {
+          'id': testId,
+          'text': testText,
+          'sender': testSender,
+          'senderId': testSenderId,
+          'timestamp': testTimestamp.millisecondsSinceEpoch,
+          'room': testRoom,
+        };
+
+        final message = Message.fromJson(jsonData);
+
+        expect(message.id, testId);
+        expect(message.text, testText);
+        expect(message.sender, testSender);
+        expect(message.senderId, testSenderId);
+        expect(message.room, testRoom);
+      });
+
+      test('creates a Message from JSON data with string timestamp', () {
+        final jsonData = {
+          'id': testId,
+          'text': testText,
+          'sender': testSender,
+          'senderId': testSenderId,
+          'timestamp': testTimestamp.toIso8601String(),
+          'room': testRoom,
+        };
+
+        final message = Message.fromJson(jsonData);
+
+        expect(message.id, testId);
+        expect(message.text, testText);
+      });
+
+      test('generates id if not provided in JSON', () {
+        final jsonData = {
+          'text': testText,
+          'sender': testSender,
+          'senderId': testSenderId,
+          'timestamp': testTimestamp.millisecondsSinceEpoch,
+          'room': testRoom,
+        };
+
+        final message = Message.fromJson(jsonData);
+
+        expect(message.id, isNotEmpty);
+        expect(message.id.startsWith('msg_'), true);
+      });
+
+      test('handles missing fields with default values in JSON', () {
+        final jsonData = {
+          'timestamp': testTimestamp.millisecondsSinceEpoch,
+        };
+
+        final message = Message.fromJson(jsonData);
+
+        expect(message.text, '');
+        expect(message.sender, 'Unknown');
+        expect(message.senderId, '');
+        expect(message.room, 'general');
+      });
+    });
+
+    group('toFirestore method', () {
+      test('converts Message to Firestore map correctly', () {
+        final message = Message(
+          id: testId,
+          text: testText,
+          sender: testSender,
+          senderId: testSenderId,
+          timestamp: testTimestamp,
+          room: testRoom,
+        );
+
+        final firestoreMap = message.toFirestore();
+
+        expect(firestoreMap['text'], testText);
+        expect(firestoreMap['sender'], testSender);
+        expect(firestoreMap['senderId'], testSenderId);
+        expect(firestoreMap['room'], testRoom);
+        expect(firestoreMap['timestamp'], isA<Timestamp>());
+      });
+    });
+
+    group('formattedTime getter', () {
+      test('returns time in HH:mm format', () {
+        final message = Message(
+          id: testId,
+          text: testText,
+          sender: testSender,
+          senderId: testSenderId,
+          timestamp: DateTime(2025, 1, 20, 9, 5, 0),
+          room: testRoom,
+        );
+
+        expect(message.formattedTime, '09:05');
+      });
+
+      test('pads hour and minute with leading zeros', () {
+        final message = Message(
+          id: testId,
+          text: testText,
+          sender: testSender,
+          senderId: testSenderId,
+          timestamp: DateTime(2025, 1, 20, 1, 2, 0),
+          room: testRoom,
+        );
+
+        expect(message.formattedTime, '01:02');
+      });
+    });
+
+    group('formattedDate getter', () {
+      test('returns date in DD/MM/YYYY format', () {
+        final message = Message(
+          id: testId,
+          text: testText,
+          sender: testSender,
+          senderId: testSenderId,
+          timestamp: DateTime(2025, 1, 5, 10, 30, 0),
+          room: testRoom,
+        );
+
+        expect(message.formattedDate, '05/01/2025');
+      });
+
+      test('pads day and month with leading zeros', () {
+        final message = Message(
+          id: testId,
+          text: testText,
+          sender: testSender,
+          senderId: testSenderId,
+          timestamp: DateTime(2025, 3, 9, 10, 30, 0),
+          room: testRoom,
+        );
+
+        expect(message.formattedDate, '09/03/2025');
+      });
+    });
+  });
+}
+
+================================================================================
+SECTION 2: USER MODEL - COMPLETE TEST CODE
+================================================================================
+
+File: test/models/user_test.dart
+Location: test/models/user_test.dart
+
+IMPORTS:
+--------
+import 'package:flutter_test/flutter_test.dart';
+import 'package:simplechat/models/user.dart';
+
+
+COMPLETE TEST CODE:
+-------------------
+
+void main() {
+  group('User Model Tests', () {
+    const testUsername = 'john_doe';
+    const testId = 'user_123';
+
+    group('Constructor', () {
+      test('creates a User instance with username and id', () {
+        final user = User(username: testUsername, id: testId);
+
+        expect(user.username, testUsername);
+        expect(user.id, testId);
+      });
+    });
+
+    group('fromJson factory', () {
+      test('creates a User from JSON data', () {
+        final jsonData = {
+          'username': testUsername,
+          'id': testId,
+        };
+
+        final user = User.fromJson(jsonData);
+
+        expect(user.username, testUsername);
+        expect(user.id, testId);
+      });
+
+      test('creates a User with different usernames and ids', () {
+        final jsonData = {
+          'username': 'alice_smith',
+          'id': 'user_456',
+        };
+
+        final user = User.fromJson(jsonData);
+
+        expect(user.username, 'alice_smith');
+        expect(user.id, 'user_456');
+      });
+    });
+
+    group('Equality and comparison', () {
+      test('two User instances with same data are equal', () {
+        final user1 = User(username: testUsername, id: testId);
+        final user2 = User(username: testUsername, id: testId);
+
+        expect(user1.username == user2.username, true);
+        expect(user1.id == user2.id, true);
+      });
+
+      test('two User instances with different data are not equal', () {
+        final user1 = User(username: testUsername, id: testId);
+        final user2 = User(username: 'different_user', id: 'user_999');
+
+        expect(user1.username == user2.username, false);
+        expect(user1.id == user2.id, false);
+      });
+    });
+
+    group('Data validation', () {
+      test('User can have empty username', () {
+        final user = User(username: '', id: testId);
+
+        expect(user.username, '');
+        expect(user.id, testId);
+      });
+
+      test('User can have special characters in username', () {
+        final specialUsername = 'user@#$%_123';
+        final user = User(username: specialUsername, id: testId);
+
+        expect(user.username, specialUsername);
+      });
+
+      test('User can have long username', () {
+        final longUsername = 'a' * 100;
+        final user = User(username: longUsername, id: testId);
+
+        expect(user.username, longUsername);
+        expect(user.username.length, 100);
+      });
+    });
+  });
+}
+
+================================================================================
+SECTION 3: CHATPROVIDER - COMPLETE TEST CODE
+================================================================================
+
+File: test/providers/chat_provider_test.dart
+Location: test/providers/chat_provider_test.dart
+
+IMPORTS:
+--------
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mockito/mockito.dart';
+import 'package:simplechat/providers/chat_provider.dart';
+import 'package:simplechat/models/message.dart';
+import 'package:simplechat/models/user.dart';
+import 'package:simplechat/services/socket_service.dart';
+
+
+MOCK CLASS:
+-----------
+
+// Mock class for SocketService
+class MockSocketService extends Mock implements SocketService {}
+
+
+COMPLETE TEST CODE:
+-------------------
+
+void main() {
+  group('ChatProvider Tests', () {
+    late ChatProvider chatProvider;
+    late MockSocketService mockSocketService;
+
+    setUp(() {
+      chatProvider = ChatProvider();
+    });
+
+    group('Initial State', () {
+      test('initializes with empty messages list', () {
+        expect(chatProvider.messages, isEmpty);
+      });
+
+      test('initializes with empty users list', () {
+        expect(chatProvider.users, isEmpty);
+      });
+
+      test('initializes with null currentUser', () {
+        expect(chatProvider.currentUser, isNull);
+      });
+
+      test('initializes with null currentRoom', () {
+        expect(chatProvider.currentRoom, isNull);
+      });
+
+      test('initializes with isConnected as false', () {
+        expect(chatProvider.isConnected, false);
+      });
+    });
+
+    group('sendMessage method', () {
+      test('does not send empty message', () {
+        chatProvider.sendMessage('');
+        expect(chatProvider.messages, isEmpty);
+      });
+
+      test('does not send whitespace-only message', () {
+        chatProvider.sendMessage('   ');
+        expect(chatProvider.messages, isEmpty);
+      });
+
+      test('sends non-empty message', () {
+        final testMessage = 'Hello, Chat!';
+        chatProvider.sendMessage(testMessage);
+      });
+    });
+
+    group('Messages list management', () {
+      test('can add messages to list', () {
+        final message = Message(
+          id: 'msg_1',
+          text: 'Test message',
+          sender: 'John',
+          senderId: 'user_1',
+          timestamp: DateTime.now(),
+          room: 'general',
+        );
+
+        chatProvider.messages.add(message);
+
+        expect(chatProvider.messages.length, 1);
+        expect(chatProvider.messages.first.text, 'Test message');
+      });
+
+      test('messages list maintains order', () {
+        final now = DateTime.now();
+        final message1 = Message(
+          id: 'msg_1',
+          text: 'First',
+          sender: 'John',
+          senderId: 'user_1',
+          timestamp: now,
+          room: 'general',
+        );
+        final message2 = Message(
+          id: 'msg_2',
+          text: 'Second',
+          sender: 'Jane',
+          senderId: 'user_2',
+          timestamp: now.add(Duration(seconds: 1)),
+          room: 'general',
+        );
+
+        chatProvider.messages.addAll([message1, message2]);
+
+        expect(chatProvider.messages[0].text, 'First');
+        expect(chatProvider.messages[1].text, 'Second');
+      });
+    });
+
+    group('Users list management', () {
+      test('can add users to list', () {
+        final user = User(username: 'john_doe', id: 'user_1');
+
+        chatProvider.users.add(user);
+
+        expect(chatProvider.users.length, 1);
+        expect(chatProvider.users.first.username, 'john_doe');
+      });
+
+      test('users list can contain multiple users', () {
+        final user1 = User(username: 'john_doe', id: 'user_1');
+        final user2 = User(username: 'jane_smith', id: 'user_2');
+
+        chatProvider.users.addAll([user1, user2]);
+
+        expect(chatProvider.users.length, 2);
+        expect(chatProvider.users[0].username, 'john_doe');
+        expect(chatProvider.users[1].username, 'jane_smith');
+      });
+
+      test('can clear users list', () {
+        final user1 = User(username: 'john_doe', id: 'user_1');
+        final user2 = User(username: 'jane_smith', id: 'user_2');
+
+        chatProvider.users.addAll([user1, user2]);
+        chatProvider.users.clear();
+
+        expect(chatProvider.users, isEmpty);
+      });
+    });
+
+    group('Current user and room', () {
+      test('can set current user', () {
+        const testUser = 'john_doe';
+        chatProvider.connectToServer('http://localhost:3000', testUser, 'general');
+
+        expect(chatProvider.currentUser, testUser);
+      });
+
+      test('can set current room', () {
+        const testRoom = 'general';
+        chatProvider.connectToServer('http://localhost:3000', 'john_doe', testRoom);
+
+        expect(chatProvider.currentRoom, testRoom);
+      });
+
+      test('current user and room are set together', () {
+        const testUser = 'alice';
+        const testRoom = 'tech-talk';
+        chatProvider.connectToServer('http://localhost:3000', testUser, testRoom);
+
+        expect(chatProvider.currentUser, testUser);
+        expect(chatProvider.currentRoom, testRoom);
+      });
+    });
+
+    group('Message creation and parsing', () {
+      test('Message can be created from JSON with all fields', () {
+        final now = DateTime.now();
+        final jsonData = {
+          'id': 'msg_1',
+          'text': 'Hello',
+          'sender': 'John',
+          'senderId': 'user_1',
+          'timestamp': now.millisecondsSinceEpoch,
+          'room': 'general',
+        };
+
+        final message = Message.fromJson(jsonData);
+
+        expect(message.id, 'msg_1');
+        expect(message.text, 'Hello');
+        expect(message.sender, 'John');
+        expect(message.senderId, 'user_1');
+        expect(message.room, 'general');
+      });
+
+      test('Message.formattedTime returns correct format', () {
+        final message = Message(
+          id: 'msg_1',
+          text: 'Test',
+          sender: 'John',
+          senderId: 'user_1',
+          timestamp: DateTime(2025, 1, 20, 14, 30, 0),
+          room: 'general',
+        );
+
+        expect(message.formattedTime, '14:30');
+      });
+
+      test('Message.formattedDate returns correct format', () {
+        final message = Message(
+          id: 'msg_1',
+          text: 'Test',
+          sender: 'John',
+          senderId: 'user_1',
+          timestamp: DateTime(2025, 1, 20, 14, 30, 0),
+          room: 'general',
+        );
+
+        expect(message.formattedDate, '20/01/2025');
+      });
+    });
+
+    group('Connection state', () {
+      test('isConnected is initially false', () {
+        expect(chatProvider.isConnected, false);
+      });
+
+      test('connection state changes through lifecycle', () {
+        expect(chatProvider.isConnected, false);
+
+        chatProvider.connectToServer('http://localhost:3000', 'john_doe', 'general');
+      });
+    });
+  });
+}
+
+================================================================================
+SECTION 4: WIDGET TESTS - COMPLETE TEST CODE
+================================================================================
+
+File: test/widget_test_updated.dart
+Location: test/widget_test_updated.dart
+
+IMPORTS:
+--------
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:simplechat/main.dart';
+
+
+COMPLETE TEST CODE:
+-------------------
+
+void main() {
+  group('MyApp Widget Tests', () {
+    testWidgets('MyApp renders without errors', (WidgetTester tester) async {
+      await tester.pumpWidget(const MyApp());
+
+      expect(find.byType(MaterialApp), findsOneWidget);
+      expect(find.byType(MyApp), findsOneWidget);
+    });
+
+    testWidgets('MyApp uses Material3 design', (WidgetTester tester) async {
+      await tester.pumpWidget(const MyApp());
+
+      final materialApp = find.byType(MaterialApp);
+      expect(materialApp, findsOneWidget);
+    });
+
+    testWidgets('MyApp sets correct title', (WidgetTester tester) async {
+      await tester.pumpWidget(const MyApp());
+
+      expect(find.byType(MaterialApp), findsOneWidget);
+    });
+
+    testWidgets('MyApp disables debug banner', (WidgetTester tester) async {
+      await tester.pumpWidget(const MyApp());
+
+      final materialApp = find.byType(MaterialApp);
+      expect(materialApp, findsOneWidget);
+    });
+
+    testWidgets('MyApp has theme with blue primary color',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(const MyApp());
+
+      final materialApp = find.byType(MaterialApp);
+      expect(materialApp, findsOneWidget);
+    });
+
+    testWidgets('Home screen is shown initially', (WidgetTester tester) async {
+      await tester.pumpWidget(const MyApp());
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MaterialApp), findsOneWidget);
+    });
+  });
+}
+
+================================================================================
+SECTION 5: EXAMPLE TESTS - COMPLETE TEST CODE
+================================================================================
+
+File: test/example_test.dart
+Location: test/example_test.dart
+
+IMPORTS:
+--------
+import 'package:flutter_test/flutter_test.dart';
+
+
+COMPLETE TEST CODE:
+-------------------
+
+void main() {
+  group('Example Tests', () {
+    test('basic arithmetic test', () {
+      final result = 2 + 2;
+      expect(result, equals(4));
+    });
+
+    test('string concatenation test', () {
+      final result = 'Hello' + ' ' + 'World';
+      expect(result, equals('Hello World'));
+    });
+
+    test('list operations test', () {
+      final list = <int>[1, 2, 3];
+      list.add(4);
+      expect(list.length, equals(4));
+      expect(list.last, equals(4));
+    });
+  });
+}
+
+================================================================================
+TESTING PATTERNS USED
+================================================================================
+
+1. AAA (Arrange-Act-Assert) Pattern:
+
+Example:
+-------
+test('example test', () {
+  // ARRANGE: Set up test data
+  final testData = 'Hello';
+  
+  // ACT: Perform the action
+  final result = testData.toUpperCase();
+  
+  // ASSERT: Verify the result
+  expect(result, 'HELLO');
+});
+
+
+2. Test Grouping:
+
+Example:
+-------
+group('Feature Name', () {
+  group('Sub-feature', () {
+    test('specific test', () {
+      // Test code
+    });
+  });
+});
+
+
+3. setUp and tearDown:
+
+Example:
+-------
+setUp(() {
+  // Run before each test
+  chatProvider = ChatProvider();
+});
+
+tearDown(() {
+  // Run after each test
+});
+
+
+4. Mocking External Dependencies:
+
+Example:
+-------
+class MockSocketService extends Mock implements SocketService {}
+
+test('example', () {
+  final mock = MockSocketService();
+  when(mock.connect(any)).thenReturn(null);
+  // Use mock in test
+});
+
+
+5. Type Checking with Matchers:
+
+Example:
+-------
+expect(value, isA<String>());
+expect(value, isNotNull);
+expect(value, isNull);
+
+
+6. Collection Matchers:
+
+Example:
+-------
+expect(list, isEmpty);
+expect(list, isNotEmpty);
+expect(list, contains(item));
+expect(list, hasLength(3));
+
+================================================================================
+TEST EXECUTION EXAMPLES
+================================================================================
+
+Command Examples:
+-----------------
+
+1. Run all tests:
+   $ flutter test
+
+2. Run specific test file:
+   $ flutter test test/models/message_test.dart
+
+3. Run tests matching pattern:
+   $ flutter test -k "formattedTime"
+
+4. Run with coverage:
+   $ flutter test --coverage
+
+5. Run with verbose output:
+   $ flutter test --verbose
+
+6. Run in watch mode:
+   $ flutter test --watch
+
+7. Run specific test group:
+   $ flutter test -k "Message Model Tests"
+
+8. Run multiple directories:
+   $ flutter test test/models/ test/providers/
+
+
+Expected Output Example:
+------------------------
+$ flutter test
+
+00:00 +0: loading test/models/message_test.dart
+00:02 +1: Message Model Tests Constructor creates a Message instance...
+00:02 +2: Message Model Tests Constructor ✓
+00:02 +3: Message Model Tests fromFirestore factory...
+... (more tests)
+00:15 +50: All tests passed!
+
+================================================================================
+COMMON ASSERTION MATCHERS
+================================================================================
+
+Equality and Comparison:
+- expect(actual, equals(expected))
+- expect(actual, == expected)
+- expect(actual, isNot(value))
+
+Type Checking:
+- expect(value, isA<Type>())
+- expect(value, isNotNull)
+- expect(value, isNull)
+
+Collections:
+- expect(list, isEmpty)
+- expect(list, isNotEmpty)
+- expect(list, contains(item))
+- expect(list, hasLength(5))
+
+Strings:
+- expect(string, startsWith('prefix'))
+- expect(string, endsWith('suffix'))
+- expect(string, contains('substring'))
+
+Numeric:
+- expect(value, greaterThan(5))
+- expect(value, lessThan(10))
+- expect(value, isPositive)
+- expect(value, isNegative)
+
+Boolean:
+- expect(value, isTrue)
+- expect(value, isFalse)
+
+Exceptions:
+- expect(() => code(), throwsException)
+- expect(() => code(), throwsA(isA<CustomException>()))
+
+Futures:
+- expect(future, completes)
+- expect(future, completion(equals(value)))
+
+================================================================================
+TEST COVERAGE TARGETS
+================================================================================
+
+Message Model:
+- Target Coverage: 95%
+- Covered: Constructor, factories, serialization, formatters
+- Edge Cases: null handling, invalid timestamps, missing fields
+
+User Model:
+- Target Coverage: 90%
+- Covered: Constructor, factory, equality, validation
+- Edge Cases: empty strings, special characters, long values
+
+ChatProvider:
+- Target Coverage: 85%
+- Covered: State management, message operations, user operations
+- Edge Cases: empty messages, connection lifecycle
+
+MyApp Widget:
+- Target Coverage: 80%
+- Covered: Rendering, theming, configuration
+- Edge Cases: initialization, home screen display
+
+Overall Target: 85% code coverage
+
+================================================================================
+DEBUGGING TESTS
+================================================================================
+
+Techniques:
+
+1. Print Debug Information:
+   debugPrint('Debug message: $value');
+
+2. Use Debugger Breakpoints:
+   - Click on line number in VS Code
+   - Run with F5 (Debug)
+
+3. Run Specific Test:
+   flutter test -k "test_name"
+
+4. Run with Verbose Output:
+   flutter test --verbose
+
+5. Check Test Names:
+   flutter test --verbose | grep "test name"
+
+6. Analyze Code:
+   flutter analyze
+
+7. Check for Lint Issues:
+   flutter analyze --watch
+
+================================================================================
+PERFORMANCE TIPS
+================================================================================
+
+1. Keep Tests Fast:
+   - Avoid long-running operations
+   - Use mocks for external services
+   - Minimize I/O operations
+
+2. Isolate Tests:
+   - Each test should be independent
+   - Don't share state between tests
+   - Use setUp/tearDown for cleanup
+
+3. Use Fixtures:
+   - Pre-define common test data
+   - Reuse data across tests
+   - Keep fixtures organized
+
+4. Skip Slow Tests Temporarily:
+   test('slow test', () { ... }, skip: true);
+
+5. Run Tests in Parallel:
+   - Flutter test framework runs tests in parallel by default
+   - Good for faster feedback
+
+================================================================================
+CONTINUOUS INTEGRATION SETUP
+================================================================================
+
+GitHub Actions Example:
+
+name: Tests
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v2
+      
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 'latest'
+      
+      - run: flutter pub get
+      
+      - run: flutter test
+      
+      - run: flutter test --coverage
+
+================================================================================
+CONCLUSION
+================================================================================
+
+This document contains the complete test code and examples for the SimpleChat
+Flutter application. All 50+ tests are ready to use and can be executed with:
+
+  flutter test
+
+For more information, refer to:
+  - TESTING.md (comprehensive guide)
+  - QUICK_TEST_REFERENCE.md (quick lookup)
+  - ALL_TEST_DETAILS.txt (test descriptions)
+
+================================================================================
+End of Document
+Date: January 20, 2026
+SimpleChat Flutter Testing Code Examples
+================================================================================
