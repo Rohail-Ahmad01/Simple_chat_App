@@ -17,7 +17,7 @@ class MyApp extends StatelessWidget {
     return Provider(
       create: (_) => SocketChatService(),
       child: MaterialApp(
-        title: 'SimpleChat',
+        title: 'SimpleChat for line',
         theme: ThemeData(primarySwatch: Colors.blue, useMaterial3: true),
         home: const HomeScreen(),
         routes: {
